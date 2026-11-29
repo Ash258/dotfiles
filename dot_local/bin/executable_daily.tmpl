@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Run the machine-specific daily script.
+{{- if .is_work }}
+exec "$HOME/.local/bin/daily-work" "$@"
+{{- else }}
+exec "$HOME/.local/bin/daily-trouba" "$@"
+{{- end }}
