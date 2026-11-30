@@ -10,5 +10,7 @@ mise.*
 .local/bin/op-ssh-askpass
 .local/bin/daily-work
 .local/share/ws1-mcp
+Library/LaunchAgents/local.daily-hours.plist
+Library/LaunchAgents/local.infra-dashboard.plist
 .claude/marketplaces/dotfiles/work
 {{ end }}

@@ -1,0 +1,3 @@
+{{ if and .is_work (eq .chezmoi.os "darwin") -}}
+{{ include ".secrets/work-manual-setup.sh.age" | decrypt }}
+{{- end }}
