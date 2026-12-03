@@ -9,7 +9,7 @@ arch() {
     # ! TODO: Consolidate with macos in .install-password-manager.sh
     echo 'Configuring Arch Linux'
     sudo apk update
-    sudo apk add curl git
+    sudo apk add age bash curl git
     echo '    Installing 1password-cli'
     # https://developer.1password.com/docs/cli/install-server
     ARCH="$(uname -m | sed 's/^aarch/arm/g')"
@@ -68,10 +68,11 @@ echo 'Creating chezmoi config'
 mkdir -p "${HOME}/.config/chezmoi"
 cat <<EOT > "${HOME}/.config/chezmoi/chezmoi.toml"
 encryption = "age"
+useBuiltinAge = false
 
 [age]
-identity = '~/identity.txt'
-recipients = "age1l0e9ted62t864dcf0f5x58rcawwq2prmvs89l9wsyqqz5zxpmelsqh289t"
+command = "${HOME}/.local/share/chezmoi/.age-op.sh"
+recipientsFile = "${HOME}/.local/share/chezmoi/.age-recipient.txt"
 
 [hooks.read-source-state.pre]
 command = ".local/share/chezmoi/.install-password-manager.sh"

@@ -1,7 +1,7 @@
 #!/bin/sh
 
-# exit immediately if password-manager-binary is already in $PATH
-type op >/dev/null 2>&1 && exit
+# exit immediately if both op and age are already in $PATH
+type op >/dev/null 2>&1 && type age >/dev/null 2>&1 && exit
 
 case "$(uname -s)" in
 Darwin)
@@ -13,8 +13,13 @@ Darwin)
         echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
     fi
 
-    brew install --casks "1password-cli" "1password@beta"
-    echo 'Login to 1password and enable the CLI'
+    # age is needed before chezmoi reads the source state, so brew bundle and mise are too late
+    type age >/dev/null 2>&1 || brew install age
+
+    if ! type op >/dev/null 2>&1; then
+        brew install --casks "1password-cli" "1password@beta"
+        echo 'Login to 1password and enable the CLI'
+    fi
     ;;
 Linux)
     # commands to install password-manager-binary on Linux
