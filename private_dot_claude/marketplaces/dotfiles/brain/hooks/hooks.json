@@ -1,0 +1,14 @@
+{
+  "description": "brain.py runs through its uv shebang; the PATH prefix finds uv when Claude Desktop starts hooks with a minimal environment",
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "PATH=\"$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:$PATH\" \"${CLAUDE_PLUGIN_ROOT}/bin/brain.py\" context", "timeout": 30 } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "PATH=\"$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:$PATH\" \"${CLAUDE_PLUGIN_ROOT}/bin/brain.py\" export", "timeout": 30 } ] }
+    ],
+    "SessionEnd": [
+      { "hooks": [ { "type": "command", "command": "PATH=\"$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:$PATH\" \"${CLAUDE_PLUGIN_ROOT}/bin/brain.py\" export", "timeout": 30 } ] }
+    ]
+  }
+}

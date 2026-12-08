@@ -7,6 +7,8 @@
 {{- $marketplace := dict "source" "directory" "path" (joinPath .chezmoi.homeDir ".claude/marketplaces/dotfiles") -}}
 {{- $settings = setValueAtPath (list "extraKnownMarketplaces" "dotfiles" "source") $marketplace $settings -}}
 {{- $settings = setValueAtPath (list "enabledPlugins" "personal-kb@dotfiles") true $settings -}}
+{{- /* brain hooks do nothing on machines without ~/Brain */ -}}
+{{- $settings = setValueAtPath (list "enabledPlugins" "brain@dotfiles") true $settings -}}
 {{- if .is_work -}}
 {{-   $settings = setValueAtPath (list "enabledPlugins" "work@dotfiles") true $settings -}}
 {{- end -}}
