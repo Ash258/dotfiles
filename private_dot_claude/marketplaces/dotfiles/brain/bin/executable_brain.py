@@ -13,9 +13,10 @@
   brain.py import-t3 [--write] [--include-claude]
                       turn T3 Code threads into notes, read-only from ~/.t3/userdata/statev2.sqlite;
                       Claude threads are skipped by default (the hooks already save them)
-  brain.py import-export FILE [--write]
+  brain.py import-export FILE [--vault VAULT] [--write]
                       turn a claude.ai data export (folder of its zips, one .zip, or conversations.json) into notes
-                      in ~/Brain/Sessions/Chats/ (dry run unless --write; re-running updates changed chats)
+                      in ~/Brain/Sessions/Chats/, or VAULT/Sessions/Chats/ with --vault
+                      (dry run unless --write; re-running updates changed chats)
 
 Hook input is JSON on stdin (session_id, transcript_path, cwd, ...).
 A vault is any folder directly under ~/Brain; without ~/Brain the hooks do nothing.
@@ -193,8 +194,9 @@ def local_time(ts: str | None) -> str:
 
 
 def find_note(short: str) -> Path | None:
-    """A session's existing note, in any Sessions folder (vaults, the inbox, the inbox's Chats/)."""
-    found = [*BRAIN.glob(f"*/Sessions/*-{short}.md"), *INBOX.glob(f"*-{short}.md"), *INBOX.glob(f"*/*-{short}.md")]
+    """A session's existing note, in any Sessions folder (vaults, the inbox, and their Chats/ subfolders)."""
+    found = [*BRAIN.glob(f"*/Sessions/*-{short}.md"), *BRAIN.glob(f"*/Sessions/*/*-{short}.md"),
+             *INBOX.glob(f"*-{short}.md"), *INBOX.glob(f"*/*-{short}.md")]
     return found[0] if found else None
 
 
@@ -227,7 +229,7 @@ def redact(text: str) -> tuple[str, int]:
 
 
 def secrets_report() -> str:
-    if not (SECRETS or FLAGGED):
+    if not (SECRETS["redacted"] or FLAGGED):
         return ""
     lines = [f"\nsecrets: {SECRETS['redacted']} redacted in {SECRETS['notes redacted']} notes; "
              f"{SECRETS['notes to check']} notes have password-like lines to check (check_secrets: true)"]
@@ -378,10 +380,11 @@ def current_branch(messages: list[dict]) -> list[dict]:
     return chain[::-1] if chain[-1].get("parent_message_uuid") not in by_id else messages
 
 
-def import_export(path: Path, dry_run: bool) -> None:
-    """Turn a claude.ai data export (Settings → Privacy → Export data) into notes in ~/Brain/Sessions/Chats/."""
+def import_export(path: Path, dry_run: bool, vault: str | None = None) -> None:
+    """Turn a claude.ai data export (Settings → Privacy → Export data) into notes in ~/Brain/Sessions/Chats/,
+    or <vault>/Sessions/Chats/ with vault (e.g. a company account's chats into Work). Chats have no folder to route by."""
     conversations, projects = load_export(path)
-    folder, counts = INBOX / "Chats", Counter()
+    folder, counts = (BRAIN / vault / "Sessions" if vault else INBOX) / "Chats", Counter()
     for conv in sorted(conversations, key=lambda c: c.get("created_at") or ""):
         turns: list[dict] = []
         for msg in current_branch(conv.get("chat_messages") or []):
@@ -398,15 +401,15 @@ def import_export(path: Path, dry_run: bool) -> None:
             continue
         title = (conv.get("name") or "").strip() or asked[0]["texts"][0].splitlines()[0][:80]
         project = (conv.get("project") or {}).get("name") or projects.get(conv.get("project_uuid"), "")
-        meta = {"type": "chat", "source": "claude.ai", "vault": "unrouted", "session_id": conv["uuid"],
+        meta = {"type": "chat", "source": "claude.ai", "vault": vault.lower() if vault else "unrouted", "session_id": conv["uuid"],
                 "started": conv.get("created_at") or "", "updated": conv.get("updated_at") or ""}
         if project:
             meta["project"] = project
         if summary := (conv.get("summary") or "").strip():
             meta["summary"] = re.sub(r"\s+", " ", summary)
         existing = find_note(conv["uuid"][:8])
-        state = "new" if not existing else (
-            "unchanged" if f"updated: {local_time(meta['updated'])}\n" in existing.read_text() else "updated")
+        state = ("new" if not existing else "moved" if existing.parent != folder else
+                 "unchanged" if f"updated: {local_time(meta['updated'])}\n" in existing.read_text() else "updated")
         counts[state] += 1
         if state == "unchanged":
             continue
@@ -415,7 +418,8 @@ def import_export(path: Path, dry_run: bool) -> None:
     print(f"\n{len(conversations)} conversations in the export: "
           + ", ".join(f"{n} {k}" for k, n in counts.most_common())
           + ("  (dry run, add --write to save)" if dry_run else ""))
-    print(secrets_report())
+    if report := secrets_report():
+        print(report)
 
 
 def import_t3(dry_run: bool, include_claude: bool) -> None:
@@ -480,7 +484,8 @@ def import_t3(dry_run: bool, include_claude: bool) -> None:
     db.close()
     print(f"\n{len(threads)} T3 Code threads: " + ", ".join(f"{n} {k}" for k, n in counts.most_common())
           + ("  (dry run, add --write to save)" if dry_run else ""))
-    print(secrets_report())
+    if report := secrets_report():
+        print(report)
 
 
 def backfill(dry_run: bool) -> None:
@@ -500,7 +505,8 @@ def backfill(dry_run: bool) -> None:
     print(f"\n{sum(where.values())} sessions ({len(newest)} transcripts found):")
     for dest, n in sorted(where.items()):
         print(f"  {n:4}  {dest}")
-    print(secrets_report())
+    if report := secrets_report():
+        print(report)
 
 
 def main() -> None:
@@ -522,11 +528,23 @@ def main() -> None:
         import_t3(dry_run="--write" not in args, include_claude="--include-claude" in args)
         return
     if cmd == "import-export":
-        files = [a for a in args if not a.startswith("--")]
+        vault, files, rest = None, [], list(args)
+        while rest:
+            arg = rest.pop(0)
+            if arg == "--vault" and rest:
+                vault = rest.pop(0)
+            elif arg.startswith("--vault="):
+                vault = arg.split("=", 1)[1]
+            elif not arg.startswith("--"):
+                files.append(arg)
+        usage = "usage: brain.py import-export <folder | export .zip | conversations.json> [--vault VAULT] [--write]"
         if not files or not Path(files[0]).expanduser().exists():
-            print("usage: brain.py import-export <export .zip | folder | conversations.json> [--write]", file=sys.stderr)
+            print(usage, file=sys.stderr)
             sys.exit(2)
-        import_export(Path(files[0]).expanduser(), dry_run="--write" not in args)
+        if vault is not None and vault not in vaults():
+            print(f"brain: no vault {vault!r} in {SHOWN} (vaults: {', '.join(vaults())})", file=sys.stderr)
+            sys.exit(2)
+        import_export(Path(files[0]).expanduser(), dry_run="--write" not in args, vault=vault)
         return
     try:
         hook = json.loads(sys.stdin.read() or "{}")
