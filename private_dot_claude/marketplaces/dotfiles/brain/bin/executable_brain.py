@@ -15,10 +15,10 @@
                       Claude threads are skipped by default (the hooks already save them)
   brain.py import-export FILE [--write]
                       turn a claude.ai data export (folder of its zips, one .zip, or conversations.json) into notes
-                      in ~/Desktop/PROJECTS/Brain/Sessions/Chats/ (dry run unless --write; re-running updates changed chats)
+                      in ~/Brain/Sessions/Chats/ (dry run unless --write; re-running updates changed chats)
 
 Hook input is JSON on stdin (session_id, transcript_path, cwd, ...).
-A vault is any folder directly under ~/Desktop/PROJECTS/Brain; without ~/Desktop/PROJECTS/Brain the hooks do nothing.
+A vault is any folder directly under ~/Brain; without ~/Brain the hooks do nothing.
 Routes: ~/.config/brain/routes, one "glob<TAB>Vault" per line, first match wins.
 """
 
@@ -33,8 +33,8 @@ from datetime import UTC, datetime
 from fnmatch import fnmatch
 from pathlib import Path
 
-BRAIN = Path.home() / "Desktop/PROJECTS/Brain"
-SHOWN = "~/Desktop/PROJECTS/Brain"  # how the path is written in messages and notes
+BRAIN = Path.home() / "Brain"
+SHOWN = "~/Brain"  # how the path is written in messages and notes
 INBOX = BRAIN / "Sessions"
 ROUTES = Path.home() / ".config/brain/routes"
 SYS_TAG = re.compile(
@@ -379,7 +379,7 @@ def current_branch(messages: list[dict]) -> list[dict]:
 
 
 def import_export(path: Path, dry_run: bool) -> None:
-    """Turn a claude.ai data export (Settings → Privacy → Export data) into notes in ~/Desktop/PROJECTS/Brain/Sessions/Chats/."""
+    """Turn a claude.ai data export (Settings → Privacy → Export data) into notes in ~/Brain/Sessions/Chats/."""
     conversations, projects = load_export(path)
     folder, counts = INBOX / "Chats", Counter()
     for conv in sorted(conversations, key=lambda c: c.get("created_at") or ""):

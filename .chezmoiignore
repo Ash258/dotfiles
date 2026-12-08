@@ -20,6 +20,6 @@ Library/LaunchAgents/local.infra-dashboard.plist
 .t3
 {{ end }}
 {{ if ne .chezmoi.os "darwin" }}
-# ~/Desktop/PROJECTS/Brain is a symlink into iCloud on macOS only; on Linux it is a real folder
-Desktop/PROJECTS/Brain
+# ~/Brain is a symlink into iCloud on macOS only; on Linux it is a real folder
+Brain
 {{ end }}
