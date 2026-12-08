@@ -1,0 +1,12 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Points T3 Code's Claude provider at the real claude-code binary. Claude Code is only enabled per folder through
+       mise, so the global mise shim on PATH fails ("installed but failed to run"); mise's "latest" symlink follows upgrades.
+       Keeps everything else T3 Code writes to this file. */ -}}
+{{- $settings := dict -}}
+{{- if .chezmoi.stdin | trim -}}
+{{-   $settings = fromJson .chezmoi.stdin -}}
+{{- end -}}
+{{- $claude := joinPath .chezmoi.homeDir ".local/share/mise/installs/claude-code/latest/claude" -}}
+{{- $settings = setValueAtPath (list "providerInstances" "claudeAgent" "driver") "claudeAgent" $settings -}}
+{{- $settings = setValueAtPath (list "providerInstances" "claudeAgent" "config" "binaryPath") $claude $settings -}}
+{{- toPrettyJson "  " $settings }}

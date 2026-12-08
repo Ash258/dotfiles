@@ -1,3 +1,4 @@
+CLAUDE.md
 README.md
 setup.sh
 ignore/
@@ -13,4 +14,12 @@ mise.*
 Library/LaunchAgents/local.daily-hours.plist
 Library/LaunchAgents/local.infra-dashboard.plist
 .claude/marketplaces/dotfiles/work
+{{ end }}
+{{ if .is_work }}
+# T3 Code is only installed on personal machines (Brewfile)
+.t3
+{{ end }}
+{{ if ne .chezmoi.os "darwin" }}
+# ~/Brain is a symlink into iCloud on macOS only; on Linux it is a real folder
+Brain
 {{ end }}

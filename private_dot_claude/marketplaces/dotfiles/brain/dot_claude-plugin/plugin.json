@@ -1,0 +1,5 @@
+{
+  "name": "brain",
+  "version": "0.1.0",
+  "description": "Obsidian vault memory: loads the routed vault's About page at session start and saves every session as a note."
+}

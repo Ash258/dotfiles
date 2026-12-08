@@ -6,7 +6,11 @@
 {{- end -}}
 {{- $marketplace := dict "source" "directory" "path" (joinPath .chezmoi.homeDir ".claude/marketplaces/dotfiles") -}}
 {{- $settings = setValueAtPath (list "extraKnownMarketplaces" "dotfiles" "source") $marketplace $settings -}}
+{{- /* keep session transcripts for a year instead of the default 30 days (the brain plugin reads them) */ -}}
+{{- $settings = set $settings "cleanupPeriodDays" 365 -}}
 {{- $settings = setValueAtPath (list "enabledPlugins" "personal-kb@dotfiles") true $settings -}}
+{{- /* brain hooks do nothing on machines without ~/Brain */ -}}
+{{- $settings = setValueAtPath (list "enabledPlugins" "brain@dotfiles") true $settings -}}
 {{- if .is_work -}}
 {{-   $settings = setValueAtPath (list "enabledPlugins" "work@dotfiles") true $settings -}}
 {{- end -}}
