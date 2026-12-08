@@ -1,0 +1,20 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/sh
+# Marks Obsidian's iCloud folder (the brain vaults behind ~/Brain) as "Keep Downloaded", so macOS never swaps notes
+# for cloud placeholders: agents, rg and backups need the real files. Finder's "Keep Downloaded" sets the
+# com.apple.fileprovider.pinned xattr (macOS 15+); there is no official CLI, so this writes the same attribute.
+# Runs after every apply (cheap): the folder may only appear once iCloud Drive and Obsidian are set up.
+set -eu
+
+vaults="$HOME/Library/Mobile Documents/iCloud~md~obsidian/Documents"
+attr='com.apple.fileprovider.pinned#PX'
+
+[ -d "$vaults" ] || exit 0
+[ "$(xattr -p "$attr" "$vaults" 2>/dev/null || true)" = 1 ] && exit 0
+
+if xattr -w "$attr" 1 "$vaults"; then
+    echo "icloud: Obsidian vaults set to Keep Downloaded"
+else
+    echo "icloud: could not mark the Obsidian vaults Keep Downloaded; set it in Finder (right-click > Keep Downloaded)" >&2
+fi
+{{ end -}}
