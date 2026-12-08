@@ -21,6 +21,9 @@
 Hook input is JSON on stdin (session_id, transcript_path, cwd, ...).
 A vault is any folder directly under ~/Brain; without ~/Brain the hooks do nothing.
 Routes: ~/.config/brain/routes, one "glob<TAB>Vault" per line, first match wins.
+Preferences: notes with "type: preference" in <vault>/Memories/ are loaded into every session,
+from the vaults listed in ~/.config/brain/preference-vaults (one per line; default: Life).
+On a work machine put "Life" and "Work" there.
 """
 
 import json
@@ -38,6 +41,8 @@ BRAIN = Path.home() / "Brain"
 SHOWN = "~/Brain"  # how the path is written in messages and notes
 INBOX = BRAIN / "Sessions"
 ROUTES = Path.home() / ".config/brain/routes"
+PREF_VAULTS = Path.home() / ".config/brain/preference-vaults"
+FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n?(.*)\Z", re.S)
 SYS_TAG = re.compile(
     r"<(system-reminder|task-notification|command-[a-z-]+|local-command-[a-z-]+|ide_[a-z_]+)>.*?</\1>", re.S
 )
@@ -69,7 +74,38 @@ def route(cwd: str) -> str | None:
     return None
 
 
+def preference_vaults() -> list[str]:
+    names = ["Life"]
+    if PREF_VAULTS.exists():
+        names = [l.strip() for l in PREF_VAULTS.read_text().splitlines() if l.strip() and not l.startswith("#")]
+    known = set(vaults())
+    return [n for n in names if n in known]
+
+
+def preferences() -> str:
+    """Bodies of every "type: preference" note in the preference vaults' Memories/, one section per vault."""
+    out = []
+    for vault in preference_vaults():
+        notes = []
+        for note in sorted((BRAIN / vault / "Memories").glob("*.md")):
+            m = FRONTMATTER.match(note.read_text())
+            if m and re.search(r"^type:\s*preference\s*$", m.group(1), re.M):
+                notes.append(f"- ({note.name}) " + m.group(2).strip().replace("\n", "\n  "))
+        if notes:
+            out.append(f"### {vault}\n\n" + "\n".join(notes))
+    if not out:
+        return ""
+    return (
+        "\n\n## Standing preferences (always apply, whatever the routing)\n\n"
+        "These come from my preference notes; follow them in every session.\n\n" + "\n\n".join(out)
+    )
+
+
 def context(hook: dict) -> str:
+    return _context(hook) + preferences()
+
+
+def _context(hook: dict) -> str:
     vault = route(hook.get("cwd") or os.getcwd())
     if not vault:
         listed = ", ".join(f"{SHOWN}/{v}" for v in vaults())
