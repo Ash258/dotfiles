@@ -15,3 +15,7 @@ Library/LaunchAgents/local.daily-hours.plist
 Library/LaunchAgents/local.infra-dashboard.plist
 .claude/marketplaces/dotfiles/work
 {{ end }}
+{{ if .is_work }}
+# T3 Code is only installed on personal machines (Brewfile)
+.t3
+{{ end }}
