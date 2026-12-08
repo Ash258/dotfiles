@@ -15,10 +15,10 @@
                       Claude threads are skipped by default (the hooks already save them)
   brain.py import-export FILE [--write]
                       turn a claude.ai data export (folder of its zips, one .zip, or conversations.json) into notes
-                      in ~/Brain/Sessions/Chats/ (dry run unless --write; re-running updates changed chats)
+                      in ~/Desktop/PROJECTS/Brain/Sessions/Chats/ (dry run unless --write; re-running updates changed chats)
 
 Hook input is JSON on stdin (session_id, transcript_path, cwd, ...).
-A vault is any folder directly under ~/Brain; without ~/Brain the hooks do nothing.
+A vault is any folder directly under ~/Desktop/PROJECTS/Brain; without ~/Desktop/PROJECTS/Brain the hooks do nothing.
 Routes: ~/.config/brain/routes, one "glob<TAB>Vault" per line, first match wins.
 """
 
@@ -33,7 +33,8 @@ from datetime import UTC, datetime
 from fnmatch import fnmatch
 from pathlib import Path
 
-BRAIN = Path.home() / "Brain"
+BRAIN = Path.home() / "Desktop/PROJECTS/Brain"
+SHOWN = "~/Desktop/PROJECTS/Brain"  # how the path is written in messages and notes
 INBOX = BRAIN / "Sessions"
 ROUTES = Path.home() / ".config/brain/routes"
 SYS_TAG = re.compile(
@@ -70,12 +71,12 @@ def route(cwd: str) -> str | None:
 def context(hook: dict) -> str:
     vault = route(hook.get("cwd") or os.getcwd())
     if not vault:
-        listed = ", ".join(f"~/Brain/{v}" for v in vaults())
+        listed = ", ".join(f"{SHOWN}/{v}" for v in vaults())
         return (
             "# Brain (Obsidian memory)\n\n"
             f"This session's folder is not routed to a vault (vaults: {listed}).\n"
             "Don't read or write any vault unless I name one. "
-            "The conversation is archived to ~/Brain/Sessions/ automatically."
+            f"The conversation is archived to {SHOWN}/Sessions/ automatically."
         )
     path = BRAIN / vault
     about = path / "00-About.md"
@@ -84,7 +85,7 @@ def context(hook: dict) -> str:
         f"This session is routed to the **{vault}** vault: {path}\n"
         f"Follow {path}/AGENTS.md. Search Memories/ (and Decisions/, Customers/ where they exist) with rg "
         "before work; save durable facts as one file each in Memories/ after work.\n"
-        "Never read or write the other vaults under ~/Brain from this session unless I ask."
+        f"Never read or write the other vaults under {SHOWN} from this session unless I ask."
     )
     if about.exists():
         text += f"\n\n## {vault}/00-About.md\n\n{about.read_text().strip()}"
@@ -378,7 +379,7 @@ def current_branch(messages: list[dict]) -> list[dict]:
 
 
 def import_export(path: Path, dry_run: bool) -> None:
-    """Turn a claude.ai data export (Settings → Privacy → Export data) into notes in ~/Brain/Sessions/Chats/."""
+    """Turn a claude.ai data export (Settings → Privacy → Export data) into notes in ~/Desktop/PROJECTS/Brain/Sessions/Chats/."""
     conversations, projects = load_export(path)
     folder, counts = INBOX / "Chats", Counter()
     for conv in sorted(conversations, key=lambda c: c.get("created_at") or ""):
@@ -512,7 +513,7 @@ def main() -> None:
         return
     if not BRAIN.is_dir():  # this machine doesn't use the brain
         if cmd in ("backfill", "import-export", "import-t3"):
-            print("brain: ~/Brain doesn't exist on this machine", file=sys.stderr)
+            print(f"brain: {SHOWN} doesn't exist on this machine", file=sys.stderr)
         return
     if cmd == "backfill":
         backfill(dry_run="--write" not in args)

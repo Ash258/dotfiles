@@ -19,3 +19,7 @@ Library/LaunchAgents/local.infra-dashboard.plist
 # T3 Code is only installed on personal machines (Brewfile)
 .t3
 {{ end }}
+{{ if ne .chezmoi.os "darwin" }}
+# ~/Desktop/PROJECTS/Brain is a symlink into iCloud on macOS only; on Linux it is a real folder
+Desktop/PROJECTS/Brain
+{{ end }}

@@ -9,7 +9,7 @@
 {{- /* keep session transcripts for a year instead of the default 30 days (the brain plugin reads them) */ -}}
 {{- $settings = set $settings "cleanupPeriodDays" 365 -}}
 {{- $settings = setValueAtPath (list "enabledPlugins" "personal-kb@dotfiles") true $settings -}}
-{{- /* brain hooks do nothing on machines without ~/Brain */ -}}
+{{- /* brain hooks do nothing on machines without ~/Desktop/PROJECTS/Brain */ -}}
 {{- $settings = setValueAtPath (list "enabledPlugins" "brain@dotfiles") true $settings -}}
 {{- if .is_work -}}
 {{-   $settings = setValueAtPath (list "enabledPlugins" "work@dotfiles") true $settings -}}
