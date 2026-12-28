@@ -3,7 +3,7 @@ lockfile = true
 experimental = true
 
 [tools]
-"aqua:JanDeDobbeleer/oh-my-posh" = "33.5.1"
+"aqua:JanDeDobbeleer/oh-my-posh" = "33.6.1"
 "aqua:LambdaBytes/sping" = "1.9.0"
 "aqua:ismaelgv/rnr" = "0.5.1"
 "aqua:muquit/mailsend-go" = "1.0.15"
