@@ -3,7 +3,7 @@ lockfile = true
 experimental = true
 
 [tools]
-"aqua:JanDeDobbeleer/oh-my-posh" = "33.6.1"
+"aqua:JanDeDobbeleer/oh-my-posh" = "33.7.0"
 "aqua:LambdaBytes/sping" = "1.9.0"
 "aqua:ismaelgv/rnr" = "0.5.1"
 "aqua:muquit/mailsend-go" = "1.0.15"
@@ -24,5 +24,5 @@ shellcheck = "0.12.0"
 task = "3.55.0"
 usql = "0.22.2"
 uv = "0.14.0"
-xh = "0.26.3"
+xh = "0.26.4"
 yq = "4.55.1"
